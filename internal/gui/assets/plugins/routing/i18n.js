@@ -2,6 +2,7 @@
 // kernel adds them to i18n.js's (magpie.strings).
 magpie.strings({
   zh: {
+    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "GLM 额度已耗尽。已按授权使用重置卡恢复额度，正在重试请求。",
     "The account whose quota renews soonest goes first.": "额度最早重置的账号先用。",
     "The first one answers until it can't, then the next.": "先用第一个，用不了再换下一个。",
     "One takes every request until its quota runs out, then the next.": "一个用到没额度，再换下一个。",
@@ -1109,6 +1110,7 @@ magpie.strings({
     "Reasoning maps": "推理档位映射",
   },
   "zh-TW": {
+    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "GLM 額度已耗盡。已按授權使用重置卡恢復額度，正在重試請求。",
     "The account whose quota renews soonest goes first.": "額度最早重置的帳號先用。",
     "The first one answers until it can't, then the next.": "先用第一個，用不了再換下一個。",
     "One takes every request until its quota runs out, then the next.": "一個用到沒額度，再換下一個。",
@@ -2216,6 +2218,7 @@ magpie.strings({
     "Reasoning maps": "推理檔位映射",
   },
   ja: {
+    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "GLM の上限に達しました。有効にしたリセットカードで枠を回復し、リクエストを再試行します。",
     "The account whose quota renews soonest goes first.": "枠が最も早くリセットされるアカウントから使います。",
     "The first one answers until it can't, then the next.": "最初のものが応答できなくなるまで使い、次へ移ります。",
     "One takes every request until its quota runs out, then the next.": "1つを枠がなくなるまで使い、次へ移ります。",
@@ -3323,6 +3326,7 @@ magpie.strings({
     "Reasoning maps": "推論レベルの対応",
   },
   de: {
+    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "Das GLM-Kontingent war aufgebraucht. Eine freigegebene Reset-Karte hat es wiederhergestellt; die Anfrage wird wiederholt.",
     "The account whose quota renews soonest goes first.": "Das Konto, dessen Kontingent sich am frühesten erneuert, kommt zuerst.",
     "The first one answers until it can't, then the next.": "Das erste antwortet, bis es nicht mehr kann, dann das nächste.",
     "One takes every request until its quota runs out, then the next.": "Eines nimmt jede Anfrage, bis sein Kontingent aufgebraucht ist, dann das nächste.",
