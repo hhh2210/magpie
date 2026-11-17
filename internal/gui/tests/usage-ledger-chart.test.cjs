@@ -16,7 +16,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
 
-const assets = path.resolve(__dirname, "../assets");
+const assets = path.resolve(process.env.MAGPIE_ASSETS || path.join(__dirname, "../assets"));
 const midnight = new Date();
 midnight.setHours(0, 0, 0, 0);
 
@@ -139,7 +139,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await p.route("**/*", server(lang, theme, variant, asked, exported));
       await p.goto("http://magpie.test/");
       await p.locator('[data-view="usage"]').first().click();
-      await p.locator(":is(#usageTab .opt, .nav-s):visible").nth(1).click();
+      if (!(await p.locator("#ledWrap").isVisible())) await p.locator(":is(#usageTab .opt, .nav-s):visible").nth(1).click();
       if (variant !== "none") await p.locator("#ledRank .rk").first().waitFor();
       if (["many", "unpriced"].includes(variant)) await p.locator("#ledSplit .opt").nth(SPLIT.provider).click();
       return { p, errors, asked, exported, context };
@@ -149,6 +149,34 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert(asked.length && want(asked.at(-1)), "asked: " + (asked.at(-1) || ""));
     };
     const names = (p) => p.locator("#ledRank .rk .rk-nm").allTextContents();
+
+    for (const lang of ["en", "zh", "zh-TW", "ja", "de", "ko"]) await t.test(lang + ": ranked costs preserve unknown and partial prices", async () => {
+      const { p, context, errors } = await open(lang, "light");
+      try {
+        for (const compact of [false, true]) {
+          const result = await p.evaluate((compact) => {
+            const row = (id, cost, unpriced = 0) => ({ id, name: id, calls: 4, input: 100, output: 20, cost, unpriced });
+            const draw = (rows) => {
+              const box = document.querySelector("#ledRank");
+              drawLedRank(box, { by: { provider: rows } }, "provider", "cost", "", () => {}, compact);
+              return [...box.querySelectorAll(".rk")].map(b => ({ name: b.querySelector(".rk-nm").textContent, value: b.querySelector(".rk-val").textContent,
+                title: b.querySelector(".rk-val").title, hidden: getComputedStyle(b.querySelector(".rk-bar i")).display === "none", detail: b.querySelector(".rk-b").textContent }));
+            };
+            const some = [row("unknown", 0, 3), row("partial", 0.65, 1), row("free-rate", 0)];
+            // and again past the chart's colours, where each still has a row
+            return { few: draw(some), many: draw([...Array.from({ length: LED_SHOWN }, (_, i) => row("priced-" + i, 10)), ...some]),
+              one: t("{n} call unpriced", { n: 1 }), three: t("{n} calls unpriced", { n: 3 }) };
+          }, compact);
+          for (const rows of [result.few, result.many]) {
+            const [unknown, partial, free] = ["unknown", "partial", "free-rate"].map((n) => rows.find((r) => r.name === n));
+            assert.equal(unknown.value, "—"); assert.equal(unknown.title, result.three); assert(unknown.hidden); assert(!unknown.detail.split(" · ").includes("0%"));
+            assert.equal(partial.value, "$0.650+"); assert.equal(partial.title, result.one);
+            assert.equal(free.value, "$0.000"); assert(!free.hidden);
+          }
+        }
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    });
 
     for (const lang of ["en", "zh"]) {
       const w = L[lang];

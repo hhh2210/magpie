@@ -19278,12 +19278,15 @@ function drawLedRank(box, l, split, metric, picked, choose, compact) {
     // by speed, only the speed beside the name: its count, and the other
     // speed, go on the line of figures, or a narrow ranking cut the model's
     // name to "claud…" (tmr11235 on X)
-    const prov = ledProv(l, split, x.id), long = ledFormatLong(metric, v, prov), val = el("span", "rk-val", metric == "speed" ? gs?.head || "—" : metric == "cost" || metric == "traffic" ? long : ledFormat(metric, v));
-    val.title = metric == "speed" ? gs?.title || "" : long;
+    const prov = ledProv(l, split, x.id), long = metric === "cost" ? fmtCost(x, prov) || "—" : ledFormatLong(metric, v, prov), val = el("span", "rk-val", metric == "speed" ? gs?.head || "—" : metric == "cost" || metric == "traffic" ? long : ledFormat(metric, v));
+    // a group whose calls no price is known for has an unknown cost, not $0
+    const unknown = metric === "cost" && x.unpriced && !x.cost;
+    val.title = metric === "cost" && x.unpriced ? t(x.unpriced === 1 ? "{n} call unpriced" : "{n} calls unpriced", { n: x.unpriced }) : metric == "speed" ? gs?.title || "" : long;
     l1.append(nm, val);
     const bar = el("div", "rk-bar"), fill = el("i");
     fill.style.width = Math.max(1.5, (100 * v) / leader).toFixed(1) + "%";
     fill.style.background = color;
+    fill.hidden = !!unknown;
     bar.append(fill);
     const more = [];
     if (metric === "speed" && gs?.rest) more.push(Object.assign(el("span", "rk-of", gs.rest), { title: gs.title }));
@@ -19298,7 +19301,7 @@ function drawLedRank(box, l, split, metric, picked, choose, compact) {
     const hit = cacheHitOf(x);
     if (hit !== null && !compact) more.push(Object.assign(el("span", "rk-hit", t("hit rate {p}", { p: hitPct(hit) })), { title: cacheHitTip(x) }));
     // a speed is no one's share of all
-    if (!ledMean(metric)) more.push(Math.round((100 * v) / sum) + "%");
+    if (!ledMean(metric) && !unknown) more.push(Math.round((100 * v) / sum) + "%");
     const l2 = el("div", "rk-b");
     more.forEach((m, i) => l2.append(...(i ? [" · ", m] : [m])));
     if (x.errors) l2.append(" · ", Object.assign(el("span", "rk-bad"), { textContent: t("{n} failed", { n: x.errors }) }));
@@ -19314,23 +19317,6 @@ function drawLedRank(box, l, split, metric, picked, choose, compact) {
   box.scrollTop = kept;
   box.onscroll = () => ledRankEdges(box);
   ledRankEdges(box);
-}
-
-// a ranking that scrolls fades out at the edge with more beyond it, and its
-// rail (the window's) shows how much there is and where it is scrolled to
-function ledRankEdges(box) {
-  const end = box.scrollHeight - box.clientHeight;
-  box.classList.toggle("more-above", end > 1 && box.scrollTop > 1);
-  box.classList.toggle("more-below", end > 1 && box.scrollTop < end - 1);
-  const rail = box.rail;
-  if (!rail) return;
-  rail.hidden = !(end > 1) || !box.offsetParent;
-  if (rail.hidden) return;
-  const h = box.clientHeight, thumb = Math.max(24, (h * h) / box.scrollHeight);
-  rail.style.top = box.offsetTop + "px";
-  rail.style.height = h + "px";
-  rail.firstChild.style.height = thumb + "px";
-  rail.firstChild.style.transform = `translateY(${((h - thumb) * box.scrollTop) / end}px)`;
 }
 
 let quotaFocus = ""; // pending provider/account card requested by the menu bar

@@ -145,6 +145,15 @@ what was typed (`profRenameKeep`); a save closes the save field
 window's do the same when it loses focus. Guarded by
 `profile-name-kept.test.cjs` (gpt666666 on X).
 
+### A cost ranking's unpriced calls
+
+Cost rankings in Usage and the tray panel go by each group's `unpriced`
+count. `drawLedRank` in [`app.js`](../../internal/gui/assets/app.js) shows `—`
+and no cost share bar or percentage when all cost is unknown, and `+` after
+partially priced totals. A known zero price remains `$0.000`. The hover text
+gives the unpriced request count. `usage-ledger-chart.test.cjs` covers the
+ranking in every language; `panel-usage.test.cjs` covers the panel path.
+
 ### First opening of an agent's Details
 
 In the main window, `expandLink` in
