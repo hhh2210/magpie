@@ -214,8 +214,10 @@ func readKeyPeak(providerID, keyID string) *keyRatePeak {
 // KeyRatesKey names the group rates read so far by what they are, for a
 // cache of costs to be built again when one changes: a read that found
 // the same rates leaves it as it was. The models a model is priced like
-// are in it too (priceLinksKey), as they price calls the same way.
-func KeyRatesKey() string { return groupRatesKey() + priceLinksKey() }
+// are in it too (priceLinksKey), and the prices plugins ask to be counted
+// first or by context tier (pluginPricesKey), as they price calls the same
+// way.
+func KeyRatesKey() string { return groupRatesKey() + priceLinksKey() + pluginPricesKey() }
 
 func groupRatesKey() string {
 	keyRates.Lock()
@@ -242,6 +244,32 @@ func groupRatesKey() string {
 	slices.Sort(ks)
 	sum := sha256.Sum256([]byte(strings.Join(ks, ";")))
 	return "|rates:" + hex.EncodeToString(sum[:8])
+}
+
+// pluginPricesKey names the prices plugins ask to be counted before the
+// catalogs, or give with context tiers (plugin.Cost), "" with none: a
+// plugin's list lives in its host, so a refresh that changes one of them
+// prices past calls again only when a cache of costs is keyed on it. Flat
+// prices no catalog has (Devin's) aren't in it, so the key of a user of
+// those stays what it was. It is in KeyRatesKey for priceLinksKey's reason.
+func pluginPricesKey() string {
+	h := sha256.New()
+	enc := json.NewEncoder(h)
+	found := false
+	for _, pp := range heldPlugins() {
+		for _, m := range pp.Models {
+			if m.Cost == nil || !m.Cost.Preferred && len(m.Cost.Tiers) == 0 {
+				continue
+			}
+			found = true
+			fmt.Fprintf(h, "%q:%q:%q:%t;", pp.ID, m.ID, m.APIID, m.Free)
+			_ = enc.Encode(m.Cost)
+		}
+	}
+	if !found {
+		return ""
+	}
+	return "|plugin:" + hex.EncodeToString(h.Sum(nil)[:8])
 }
 
 // KeyGroupRate is the group rate read from the relay for the key keyID,
