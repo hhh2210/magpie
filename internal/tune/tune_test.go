@@ -301,3 +301,29 @@ func TestCacheTTLWeighedAtTheProvidersPrice(t *testing.T) {
 		t.Fatalf("at an hour priced as 5 minutes got %+v, want it left on 1h", r)
 	}
 }
+
+// Nothing says where the agent compacts: Now is read from where its
+// compactions were made, and says it is a guess (over a range that held
+// a change of Claude Code's auto window, it read 450K for one at 400K). A
+// window the caller knows is no guess.
+func TestCompactGuessedFromCompactions(t *testing.T) {
+	cs := many(2, func(id string, t0 time.Time) []Call {
+		return session(id, t0, 150, 57000, 10000, 427000, 57000, 30*time.Second, false)
+	})
+	o := claudeOpts
+	o.Window = 1000000
+	r := Compact(cs, o)
+	if r == nil {
+		t.Fatal("no advice")
+	}
+	if r.Current != 450000 || !r.Guessed {
+		t.Fatalf("nothing set: now %d, guessed %v; want 450000 read from compactions at %d, a guess", r.Current, r.Guessed, r.Facts.Peak)
+	}
+	o.Current = 400000
+	if r = Compact(cs, o); r == nil {
+		t.Fatal("no advice")
+	}
+	if r.Current != 400000 || r.Guessed {
+		t.Fatalf("400K known: now %d, guessed %v; want 400000, no guess", r.Current, r.Guessed)
+	}
+}

@@ -25,6 +25,9 @@ type ClaudeSettings struct {
 	// id is the install's agent id when it isn't this computer's Claude
 	// Code (claude@wsl:<distro>), which its stash keys go under
 	id string
+	// state finds its state file (.claude.json, claudeGlobal) when it is
+	// read, so a stopped distro's files are never looked at
+	state func() string
 }
 
 func (a *Agent) ClaudeSettings() (*ClaudeSettings, error) {
@@ -41,7 +44,9 @@ func (a *Agent) ClaudeSettings() (*ClaudeSettings, error) {
 }
 
 func localClaudeSettings(home string) ClaudeSettings {
-	return ClaudeSettings{path: filepath.Join(here(tuneHome(home)).claudeDir(), "settings.json")}
+	at := here(tuneHome(home))
+	dir := at.claudeDir()
+	return ClaudeSettings{path: filepath.Join(dir, "settings.json"), state: func() string { return claudeGlobal(at, dir) }}
 }
 
 // ClaudeAttribution reads whether Claude Code adds its commit trailer.

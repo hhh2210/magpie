@@ -301,7 +301,12 @@ func adviseOf(by map[string][]tune.Call, days int, home string) tuneState {
 						break
 					}
 				}
+				// nothing set: the window Claude Code's auto gives it, else
+				// tune takes it from where it compacted
 				cur, _ := strconv.Atoi(s.Value)
+				if s.Value == "" {
+					cur = s.Auto
+				}
 				o := tune.CompactOpts{Min: 100000, Max: 1000000, Step: 10000, Reserve: 33000, Window: window, Current: cur, Weigh: weigh}
 				if r := tune.Compact(mc, o); r != nil {
 					ta.Advice = append(ta.Advice, tuneAdvice{Knob: agent.TuneCompact, Model: m, Setting: s, Compact: r})
