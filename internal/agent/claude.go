@@ -2876,7 +2876,7 @@ func claudeIn(at place) *Agent {
 		UA:  []string{"claude-cli", "claude-code"},
 		Bin: "claude", Dir: filepath.Dir(path), Path: path, signIn: ".credentials.json",
 		synced: claudeSynced, syncedKeys: claudeSyncedKeys,
-		claudeSettings: &ClaudeSettings{path: path, distro: at.wsl, id: at.id},
+		claudeSettings: &ClaudeSettings{path: path, distro: at.wsl, id: at.id, state: func() string { return claudeGlobal(at, filepath.Dir(path)) }},
 		Fields:         fields,
 		ModelAliases:   claudeAliases,
 		Telemetry:      claudeTelemetry(at, path),

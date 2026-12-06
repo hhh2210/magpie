@@ -149,6 +149,9 @@ type Compaction struct {
 	// the advice passes over when it would wait longer than now
 	Cheapest     int `json:"cheapest,omitempty"`
 	WaitCheapest int `json:"wait_cheapest,omitempty"`
+	// Guessed: nothing said what Current is, and it was taken from where
+	// the period's compactions were made, which may span a change of it
+	Guessed bool `json:"guessed,omitempty"`
 }
 
 // CompactOpts says how an agent compacts: the windows it takes, and how
@@ -361,11 +364,11 @@ func Compact(cs []Call, o CompactOpts) *Compaction {
 	if f.Compacts < 5 {
 		rework = max(rework, 10000)
 	}
-	cur := o.Current
+	cur, guessed := o.Current, false
 	if cur == 0 {
 		switch {
 		case f.Compacts >= 3:
-			cur = roundTo(f.Peak+o.Reserve, o.Step)
+			cur, guessed = roundTo(f.Peak+o.Reserve, o.Step), true
 		case o.Window > 0:
 			cur = o.Window
 		default:
@@ -388,7 +391,7 @@ func Compact(cs []Call, o CompactOpts) *Compaction {
 	if f.Took == 0 {
 		f.Timed = 0
 	}
-	r := &Compaction{Model: model, Current: cur, Window: o.Window, Facts: f}
+	r := &Compaction{Model: model, Current: cur, Guessed: guessed, Window: o.Window, Facts: f}
 	run := func(v int) Point {
 		c, n, _ := replayCompact(ss, max(after+1, v-o.Reserve), after, b, rework, w, write)
 		return Point{Value: v, Cost: c, Compacts: n, Wait: n * f.Took}

@@ -1372,6 +1372,10 @@
     else if (set.ours) note.textContent = t("Set by magpie");
     else if (set.value && a.compact && +set.value > a.compact.window && a.compact.window) note.textContent = t("You set {value}; the model's {window} comes first", { value: show(set.value), window: fmtK(a.compact.window) });
     else if (set.value) note.textContent = t("You set {value}", { value: show(set.value) });
+    // nothing set: Claude Code's auto as a new session gets it, else Now
+    // is read from where the range's compactions were made
+    else if (set.auto) note.textContent = set.auto_from == "own" ? t("Claude Code's auto: its own, as it can't fetch Anthropic's") : t("Claude Code's auto, as Anthropic sets it for new sessions");
+    else if (a.compact?.guessed) note.textContent = t("The agent's default, estimated from where it compacted");
     else note.textContent = t("The agent's default");
     const key = [agent, a.knob, a.model || ""].join("\x00");
     const send = async (path, value, knob = a.knob) => {

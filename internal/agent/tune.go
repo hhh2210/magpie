@@ -57,7 +57,19 @@ type TuneSetting struct {
 	// Take: what is Locked is one magpie can take over on the user's say
 	// (TuneTakeOver)
 	Take bool `json:"take,omitempty"`
+	// Auto is the window Claude Code's "auto" gives the model in a new
+	// session, where nothing sets one (Value ""), and AutoFrom where it
+	// comes from (AutoRemote, AutoOwn); 0 when that can't be told here
+	// (claudeAutoWindow)
+	Auto     int    `json:"auto,omitempty"`
+	AutoFrom string `json:"auto_from,omitempty"`
 }
+
+// Where Claude Code's "auto" window comes from.
+const (
+	AutoRemote = "remote" // Anthropic's setting, as Claude Code last fetched it
+	AutoOwn    = "own"    // Claude Code's own, as it can't fetch Anthropic's
+)
 
 // TuneLong is the Source of a window that is magpie's Long conversations,
 // which Apply and Undo change in magpie's settings, not in the agent's file.
@@ -319,6 +331,9 @@ type tunePlace struct {
 	// tune put in, and what Sync wrote from Long conversations, are
 	// stashed under it, apart from this computer's (#7460)
 	id string
+	// state finds Claude Code's state file (.claude.json), which holds
+	// what it last fetched of Anthropic's settings (claudeAutoWindow)
+	state func() string
 }
 
 // scope is the agent tune's stash keys for the place are under: the
@@ -341,7 +356,7 @@ func tuneWhere(home, agent, knob, model string) (tunePlace, error) {
 }
 
 func (settings ClaudeSettings) tuneWhere(knob, model string) (tunePlace, error) {
-	spot := tunePlace{path: settings.path, remote: settings.distro != nil, id: settings.id}
+	spot := tunePlace{path: settings.path, remote: settings.distro != nil, id: settings.id, state: settings.state}
 	switch knob {
 	case TuneCompact:
 		name := claudeName(model)
@@ -425,15 +440,18 @@ func tuneReadAt(p tunePlace, agent, knob, model string) (TuneSetting, error) {
 		}
 	}
 	if s.Locked == "" {
-		if v, ok := p.get(); ok && v != "auto" {
+		v, own := p.get()
+		if own && v != "auto" {
 			s.Value, s.Source = strings.Trim(v, `"'`), "settings"
 			if knob == TuneCompact && agent == "claude" {
 				s.Source = "model"
 			}
 		} else if agent == "claude" && knob == TuneCompact {
 			// the top-level window serves every model with none of its
-			// own: magpie's Long conversations where magpie wrote it
-			if v, ok := edit.GetJSON(p.path, "autoCompactWindow"); ok && v != "auto" {
+			// own: magpie's Long conversations where magpie wrote it. A
+			// model's own "auto" is an entry of its own, which Claude Code
+			// (2.1.336) runs to its auto, never to the top level
+			if v, ok := edit.GetJSON(p.path, "autoCompactWindow"); ok && v != "auto" && !own {
 				if claudeLongWindow(p.path, "autoCompactWindow", place{id: p.id}.key("claude.compact_default")) {
 					// Long conversations as typed, which the file holds to
 					// Claude Code's accepted bounds (claudeCompactCap)
@@ -441,6 +459,8 @@ func tuneReadAt(p tunePlace, agent, knob, model string) (TuneSetting, error) {
 					return TuneSetting{Value: longValue(st.ForAgent(agent)), Source: TuneLong, Ours: longOurs(st, agent)}, nil
 				}
 				s.Value, s.Source = v, "settings"
+			} else {
+				s.Auto, s.AutoFrom = p.claudeAutoWindow(model)
 			}
 		}
 	}
