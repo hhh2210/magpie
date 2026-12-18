@@ -2,7 +2,8 @@
 // A Codex reset used by itself (the account's week used up, no one else to
 // ask): the Routing page's story says whose reset was used and that the
 // request was asked again, in the page's language, for a try that failed
-// and was asked again and for Codex's own sign-in answering after it.
+// and was asked again and for Codex's own sign-in answering after it. A GLM
+// plan key's reset card is told as one, never as a Codex reset.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -23,6 +24,8 @@ const tries = [
   [{ id: key.id, model: key.model, start: at(1), done: true, status: 200, ms: 500, reset }],
   [{ id: key.id, model: key.model, start: at(2), done: true, status: 429, ms: 300, fail: "quota", reset: { who: "GLM plan", agent: "glm", text: "1 window started again" } },
    { id: key.id, model: key.model, start: at(2), done: true, status: 200, ms: 400 }],
+  // a GLM card used before the one try that answered
+  [{ id: key.id, model: key.model, start: at(3), done: true, status: 200, ms: 500, reset: { who: "GLM plan", agent: "glm", text: "1 window started again" } }],
 ];
 const routes = tries.map((tr, i) => ({
   id: 100 - i, seq: 100 - i, time: at(i), agent: "codex", model: "gpt-5.5", provider: "codex",
@@ -97,12 +100,21 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert(got.some((s) => s.startsWith(want[lang].first)), JSON.stringify(got));
       await page.locator(".rt-req").nth(2).click();
       const glmSay = lang === "zh"
-        ? "GLM 额度已耗尽。已按授权使用重置卡恢复额度，正在重试请求。"
-        : "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.";
+        ? "GLM 额度已耗尽。已按授权使用重置卡，正在重试请求。"
+        : "GLM quota was exhausted. An opted-in reset card was used, and the request is retried.";
       await page.getByText(glmSay, { exact: false }).waitFor();
       got = await steps();
       assert(got.some((s) => s.includes(glmSay)), JSON.stringify(got));
-      assert(!got.some((s) => s.includes("GLM plan's Codex")), JSON.stringify(got));
+      assert(!got.some((s) => s.includes("Codex reset") || s.includes("Codex 重置卡")), JSON.stringify(got));
+
+      await page.locator(".rt-req").nth(3).click();
+      const glmFirst = lang === "zh"
+        ? "GLM 额度已用完，已先按授权使用一张重置卡。"
+        : "Its GLM quota was used up, so an opted-in reset card was used first.";
+      await page.getByText(glmFirst, { exact: false }).waitFor();
+      got = await steps();
+      assert(got.some((s) => s.startsWith(glmFirst)), JSON.stringify(got));
+      assert(!got.some((s) => s.includes("Codex reset") || s.includes("Codex 重置卡")), JSON.stringify(got));
       assert.deepEqual(errors, []);
     });
   }

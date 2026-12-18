@@ -245,12 +245,18 @@ const resetWeekRenews = "week_renews"
 type ResetOutcome struct {
 	Code    string `json:"code"`
 	Windows int    `json:"windows"`
+	// Unconfirmed: the vendor took the reset, but the quota still read used
+	// up when it was last looked at (AutoUseGLMReset)
+	Unconfirmed bool `json:"unconfirmed,omitempty"`
 }
 
 // Text says an outcome in words.
 func (o ResetOutcome) Text() string {
 	switch o.Code {
 	case "reset":
+		if o.Unconfirmed {
+			return "the reset was accepted, but the quota still reads used up"
+		}
 		if o.Windows == 1 {
 			return "1 window started again"
 		}

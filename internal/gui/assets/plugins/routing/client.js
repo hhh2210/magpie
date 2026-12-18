@@ -2127,9 +2127,12 @@ function routingPage(part) {
     // as the gateway appends one only as it asks it, and with none the
     // error ended the request, the agent's once the route is done (#2281)
     const next = r.tries[i + 1], nw = next && tried(r, next);
-    // a Codex reset spent by itself: with Codex's own sign-in the one try
-    // it was spent for is the one that then answered
-    const spent = tr.reset && tr.status < 400
+    // a reset spent by itself, a GLM plan key's card or a Codex account's:
+    // with Codex's own sign-in the one try it was spent for is the one that
+    // then answered
+    const spent = tr.reset?.agent === "glm" && tr.status < 400
+      ? t("Its GLM quota was used up, so an opted-in reset card was used first.") + " "
+      : tr.reset && tr.status < 400
       ? t("Its week was used up, so one of {account}'s Codex resets was used by itself first.", { account: userShown(w?.provider, tr.reset.who) }) + " "
       // Codex's own sign-in asked again onto its credits: the one try
       : tr.credits && tr.status < 400
@@ -2147,7 +2150,7 @@ function routingPage(part) {
         : t("{who} answered in {ms}{tk}.", { who: name, ms: took(tr.ms), tk }));
     }
     if (tr.reset?.agent === "glm")
-      return t("GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.");
+      return t("GLM quota was exhausted. An opted-in reset card was used, and the request is retried.");
     if (tr.reset)
       return t("{who} answered {status}: its week is used up and nobody else could take the request, so one of {account}'s Codex resets was used by itself and the request is asked again, before any of the reply reaches {agent}.",
         { who: name, status: tr.status, account: userShown(w?.provider, tr.reset.who), agent });

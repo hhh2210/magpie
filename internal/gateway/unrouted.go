@@ -41,7 +41,7 @@ import (
 // knows of and that may rightly be long: the body still arriving (an
 // image over a slow link), masking (the local model), the routing
 // group's decision model, an image described for a model that can't see,
-// a Codex reset spent, the plugins' gateway hooks and JS middleware, a
+// a Codex or GLM reset spent, the plugins' gateway hooks and JS middleware, a
 // slot or a minute's room (noteWait, notePhase). The rest is magpie's own
 // work: parsing, the catalog, the plan. A request that has spent
 // unroutedUnknown in none of those waits, added up however they came, is

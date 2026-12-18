@@ -2,7 +2,8 @@
 // kernel adds them to i18n.js's (magpie.strings).
 magpie.strings({
   zh: {
-    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "GLM 额度已耗尽。已按授权使用重置卡恢复额度，正在重试请求。",
+    "GLM quota was exhausted. An opted-in reset card was used, and the request is retried.": "GLM 额度已耗尽。已按授权使用重置卡，正在重试请求。",
+    "Its GLM quota was used up, so an opted-in reset card was used first.": "GLM 额度已用完，已先按授权使用一张重置卡。",
     "The account whose quota renews soonest goes first.": "额度最早重置的账号先用。",
     "The first one answers until it can't, then the next.": "先用第一个，用不了再换下一个。",
     "One takes every request until its quota runs out, then the next.": "一个用到没额度，再换下一个。",
@@ -1110,7 +1111,8 @@ magpie.strings({
     "Reasoning maps": "推理档位映射",
   },
   "zh-TW": {
-    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "GLM 額度已耗盡。已按授權使用重置卡恢復額度，正在重試請求。",
+    "GLM quota was exhausted. An opted-in reset card was used, and the request is retried.": "GLM 額度已耗盡。已按授權使用重置卡，正在重試請求。",
+    "Its GLM quota was used up, so an opted-in reset card was used first.": "GLM 額度已用完，已先按授權使用一張重置卡。",
     "The account whose quota renews soonest goes first.": "額度最早重置的帳號先用。",
     "The first one answers until it can't, then the next.": "先用第一個，用不了再換下一個。",
     "One takes every request until its quota runs out, then the next.": "一個用到沒額度，再換下一個。",
@@ -2218,7 +2220,8 @@ magpie.strings({
     "Reasoning maps": "推理檔位映射",
   },
   ja: {
-    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "GLM の上限に達しました。有効にしたリセットカードで枠を回復し、リクエストを再試行します。",
+    "GLM quota was exhausted. An opted-in reset card was used, and the request is retried.": "GLM の上限に達しました。有効にしたリセットカードを使用し、リクエストを再試行します。",
+    "Its GLM quota was used up, so an opted-in reset card was used first.": "GLM の枠を使い切ったため、先に有効にしたリセットカードを1枚使用しました。",
     "The account whose quota renews soonest goes first.": "枠が最も早くリセットされるアカウントから使います。",
     "The first one answers until it can't, then the next.": "最初のものが応答できなくなるまで使い、次へ移ります。",
     "One takes every request until its quota runs out, then the next.": "1つを枠がなくなるまで使い、次へ移ります。",
@@ -3326,7 +3329,8 @@ magpie.strings({
     "Reasoning maps": "推論レベルの対応",
   },
   de: {
-    "GLM quota was exhausted. An opted-in reset card restored it, and the request is retried.": "Das GLM-Kontingent war aufgebraucht. Eine freigegebene Reset-Karte hat es wiederhergestellt; die Anfrage wird wiederholt.",
+    "GLM quota was exhausted. An opted-in reset card was used, and the request is retried.": "Das GLM-Kontingent war aufgebraucht. Eine freigegebene Reset-Karte wurde eingelöst; die Anfrage wird wiederholt.",
+    "Its GLM quota was used up, so an opted-in reset card was used first.": "Das GLM-Kontingent war aufgebraucht, daher wurde zuerst eine freigegebene Reset-Karte eingelöst.",
     "The account whose quota renews soonest goes first.": "Das Konto, dessen Kontingent sich am frühesten erneuert, kommt zuerst.",
     "The first one answers until it can't, then the next.": "Das erste antwortet, bis es nicht mehr kann, dann das nächste.",
     "One takes every request until its quota runs out, then the next.": "Eines nimmt jede Anfrage, bis sein Kontingent aufgebraucht ist, dann das nächste.",
@@ -4714,6 +4718,8 @@ magpie.strings({
     "Sent by {agents}": "보낸 에이전트: {agents}",
     "Fold this route into one row": "이 경로를 한 행으로 접기",
     "Show where this route goes": "이 경로가 가는 곳 표시",
+    "GLM quota was exhausted. An opted-in reset card was used, and the request is retried.": "GLM 사용량을 다 써서 허용해 둔 초기화 카드를 썼고, request를 다시 보내요.",
+    "Its GLM quota was used up, so an opted-in reset card was used first.": "GLM 사용량을 다 써서 허용해 둔 초기화 카드 하나를 먼저 썼어요.",
     "Its week was used up, so one of {account}'s Codex resets was used by itself first.": "주간 사용량을 다 써서 {account} 계정의 Codex 초기화권 하나를 먼저 자동으로 썼어요.",
     "{who} answered {status}: its week is used up and nobody else could take the request, so one of {account}'s Codex resets was used by itself and the request is asked again, before any of the reply reaches {agent}.": "{who} 응답: {status}. 주간 사용량을 다 썼고 이 request를 받을 다른 곳이 없어서, {account} 계정의 Codex 초기화권 하나를 자동으로 쓰고 응답이 {agent}에 하나도 전달되기 전에 request를 다시 보내요.",
     "held: its allowance used up, set not to spend credits": "보류됨: 사용 한도를 다 썼고 크레딧을 쓰지 않도록 설정됨",

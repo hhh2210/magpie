@@ -1420,11 +1420,14 @@ against real accounts in a sandbox HOME, as [Code standards](../code-standards.m
 ## Personal GLM plan key auto-reset
 
 `magpie provider auto-reset <id> on|off` opts a single-key personal GLM
-Coding Plan provider into consuming reset cards after all gateway candidates
-are out of quota. It is off by default. The setting follows the exact API
-key and vendor, not its display name; changing the key requires a new opt-in.
-Multi-key configuration, team plans and plugin-served ZCode accounts are not
-configured by this command.
+Coding Plan provider on `open.bigmodel.cn` into consuming reset cards after
+all gateway candidates are out of quota. It is off by default. The setting
+follows the exact API key, not its display name; changing the key requires a
+new opt-in. `off` covers every saved key, switched-off ones included, and the
+command reports each key with the cards magpie spent on it. Multi-key
+configuration, team plans and plugin-served ZCode accounts are not configured
+by this command. Z.ai serves the same endpoints, but a key there can't be
+opted in until a real card has been spent on it.
 
 [AutoUseGLMReset](../../internal/provider/glm_autoreset.go) re-reads the
 vendor's personal quota before consuming anything. Weekly exhaustion takes
@@ -1434,24 +1437,44 @@ for an exhausted five-hour window and does not spend for MCP limits, custom
 usage caps, expiry alone or a pinned account request. The vendor's weekly
 card resets both windows.
 
-The per-key `glm-auto-reset/<sha256>.json` state holds the opt-in and a
-reservation through the exhausted window's original reset deadline. A file
-lock serializes processes and an atomic write reserves the attempt **before**
-the POST. Read/write/lock failures fail closed. A timeout, rejected POST or
-unconfirmed recovery keeps the reservation, deliberately preferring a missed
-reset to consuming a second card after an uncertain outcome. Toggling the
-setting preserves that reservation. Keys are not stored in this state, and
-Codex's ledgers are untouched. This state is local to the machine; do not
-opt the same key into automated consumption on multiple machines.
+The per-key `glm-auto-reset/<sha256>.json` state holds the opt-in, the cards
+used and one reservation through the exhausted window's original reset
+deadline. A file lock serializes processes and an atomic write reserves the
+attempt **before** the POST. Requests that find the quota used up together
+spend one card: those waiting on the lock take what it did. One that waits
+longer than 10 seconds, as when the vendor answers slowly, gives up without
+spending and gets the vendor's refusal. Read, write and lock failures fail
+closed. Toggling the setting preserves the
+reservation. Keys are not stored in this state, and Codex's ledgers are
+untouched. This state is local to the machine; do not opt the same key into
+automated consumption on multiple machines.
 
-After a successful POST, a fresh quota read must confirm recovery before
-routing retries the request. The cached allowance is refreshed and the
-routing trace identifies GLM. No GUI settings switch or expiry scheduler is
-added in this first implementation.
+There is one reservation for both windows. After a weekly card is spent, no
+five-hour card is spent by itself until that week's original deadline, even if
+the five hours run out again first. This misses a reset rather than risk a
+second one.
 
-Verification: `TestGLMAutoReset`, `TestGLMAutoResetCLI`, and
-`TestGLMAutoResetRequest` cover consumption guards, persistent reservations,
-CLI opt-in and the gateway's exhausted-request → reset → successful-retry
-path with a fake vendor. The real BigModel API-key manual spend was verified
-on 2026-11-05; an automatic spend against a real exhausted account remains
-unverified.
+Once reserved, the spend no longer depends on the client: it has its own
+timeout and is seen through if the client hangs up. What the answer says
+decides the reservation:
+
+| Answer to the POST | Card | Reservation |
+| --- | --- | --- |
+| Accepted (`code` 200) | spent, recorded at once | kept to the deadline |
+| Connection never made, or a refusal (a 4xx status, or a 200 with the vendor's error `code`) | not spent | released, tried again after 10 minutes |
+| Timeout, cut connection, unreadable answer, or 5xx, 408 or 409 as the status or the `code` | unknown | kept to the deadline |
+
+After an accepted POST the quota is read up to five times over about seven
+seconds, as it can lag the reset. With room again, the cached allowance is
+refreshed. If it still reads used up, the card counts as spent and the outcome
+is marked unconfirmed. The request is asked again either way, once. The
+routing trace identifies GLM. No GUI settings switch, Usage-card history or
+expiry scheduler is added in this first implementation.
+
+Verification: `TestGLMAutoReset*`, `TestGLMCardThatRunsOutFirst`,
+`TestGLMAutoResetCLI` and `TestGLMAutoResetRequest` cover consumption guards,
+simultaneous first exhaustion, quota lag, released and kept reservations, CLI
+opt-in and the gateway's exhausted-request → reset → successful-retry path
+with a fake vendor. The same calls were made by hand with a real BigModel API
+key on 2026-11-05 and reset both windows; an automatic spend through the
+gateway against a real exhausted account remains unverified.

@@ -2,7 +2,6 @@ package gateway
 
 import (
 	"fmt"
-	"github.com/yetone/magpie/internal/provider"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,9 +9,19 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/yetone/magpie/internal/provider"
 )
 
 func TestGLMAutoResetRequest(t *testing.T) {
+	t.Run("quota recovers", func(t *testing.T) { glmAutoResetRequest(t, false) })
+	// the vendor took the card but still tells the quota as used up: the
+	// request is asked again all the same, and answered
+	t.Run("quota still reads used up", func(t *testing.T) { glmAutoResetRequest(t, true) })
+}
+
+func glmAutoResetRequest(t *testing.T, stale bool) {
+	t.Cleanup(provider.GLMRecoveryWaitsForTest(0, time.Millisecond))
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	p := provider.Provider{ID: "glm-reset", Name: "GLM reset", Key: "glm-test", Chat: "https://open.bigmodel.cn/api/coding/paas/v4", Models: []string{"glm-5.1"}}
@@ -39,7 +48,7 @@ func TestGLMAutoResetRequest(t *testing.T) {
 			}
 		case "/api/monitor/usage/quota/limit":
 			used := 100
-			if spent > 0 {
+			if spent > 0 && !stale {
 				used = 0
 			}
 			body = fmt.Sprintf(`{"success":true,"data":{"limits":[{"type":"TOKENS_LIMIT","unit":3,"number":5,"percentage":%d,"nextResetTime":%d}]}}`, used, time.Now().Add(time.Hour).UnixMilli())
@@ -66,5 +75,8 @@ func TestGLMAutoResetRequest(t *testing.T) {
 	}
 	if got := resetsTraced(s); len(got) != 1 || !strings.Contains(got[0], "GLM reset") {
 		t.Fatalf("trace: %v", got)
+	}
+	if used, err := provider.GLMResetsUsed(p); err != nil || len(used) != 1 || used[0].Unconfirmed != stale {
+		t.Fatalf("kept as used: %+v, %v", used, err)
 	}
 }

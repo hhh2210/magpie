@@ -25,7 +25,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -357,6 +356,15 @@ func zcodeCall(ctx context.Context, method, u, auth string, body, dst any) error
 	return zcodeCallH(ctx, method, u, auth, nil, body, dst)
 }
 
+// zcodeRefusal is an answer that says no, in the vendor's own words: the
+// HTTP status it came with and the code its envelope gave ("" for none).
+type zcodeRefusal struct {
+	status    int
+	code, msg string
+}
+
+func (e *zcodeRefusal) Error() string { return e.msg }
+
 // zcodeCallH is zcodeCall with more headers: a team's organization and
 // project.
 func zcodeCallH(ctx context.Context, method, u, auth string, hdr map[string]string, body, dst any) error {
@@ -393,9 +401,9 @@ func zcodeCallH(ctx context.Context, method, u, auth string, hdr map[string]stri
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		if json.Unmarshal(b, &env) == nil && env.Msg != "" {
 			if c := strings.Trim(string(env.Code), `"`); c != "" && c != "null" && c != "0" {
-				return fmt.Errorf("%s (%d, code %s)", env.Msg, res.StatusCode, c)
+				return &zcodeRefusal{res.StatusCode, c, fmt.Sprintf("%s (%d, code %s)", env.Msg, res.StatusCode, c)}
 			}
-			return fmt.Errorf("%s (%d)", env.Msg, res.StatusCode)
+			return &zcodeRefusal{res.StatusCode, "", fmt.Sprintf("%s (%d)", env.Msg, res.StatusCode)}
 		}
 		return &accountStatusError{status: res.StatusCode}
 	}
@@ -403,7 +411,7 @@ func zcodeCallH(ctx context.Context, method, u, auth string, hdr map[string]stri
 		return err
 	}
 	if c := strings.Trim(string(env.Code), `"`); c != "" && c != "0" && c != "200" && c != "null" {
-		return errors.New(firstNonEmpty(env.Msg, "error "+c))
+		return &zcodeRefusal{res.StatusCode, c, firstNonEmpty(env.Msg, "error "+c)}
 	}
 	if dst == nil || len(env.Data) == 0 || string(env.Data) == "null" {
 		return nil

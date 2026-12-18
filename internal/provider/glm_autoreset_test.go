@@ -156,8 +156,11 @@ func TestGLMResetOptInFollowsKey(t *testing.T) {
 	}
 	alias = p
 	alias.Chat = "https://api.z.ai/api/coding/paas/v4"
-	if on, err := GLMAutoReset(alias); err != nil || on {
-		t.Fatalf("different vendor inherited opt-in: %v %v", on, err)
+	if err := SetGLMAutoReset(alias, true); err == nil {
+		t.Fatal("Z.ai opted in: no card has been spent there to see it works")
+	}
+	if on, _ := GLMAutoReset(alias); on {
+		t.Fatal("different vendor inherited opt-in")
 	}
 	alias = p
 	alias.Chat = "https://open.bigmodel.cn/api/paas/v4"

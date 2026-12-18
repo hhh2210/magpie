@@ -25,8 +25,6 @@ var autoResetTimeout = 20 * time.Second
 // c is, so one of them may spend one after cands'. It says which account it
 // was and what spending did.
 func (s *Server) autoReset(ctx context.Context, cands []candidate, c candidate, held []candidate) (candidate, provider.ResetOutcome, bool) {
-	// spent before a route is begun: a wait magpie knows of (unrouted.go)
-	defer noteWait(ctx, "Codex reset")()
 	for _, x := range cands {
 		if x.restKey() == c.restKey() {
 			continue
@@ -40,18 +38,18 @@ func (s *Server) autoReset(ctx context.Context, cands []candidate, c candidate, 
 		}
 	}
 	seen := map[string]bool{}
+	// spent before a route is begun: a wait magpie knows of (unrouted.go)
 	for _, x := range append(append([]candidate{c}, cands...), held...) {
 		if x.p.Account == nil && !seen[x.restKey()] {
 			seen[x.restKey()] = true
-			resetCtx, cancel := context.WithTimeout(ctx, autoResetTimeout)
-			out, err := provider.AutoUseGLMReset(resetCtx, x.p)
-			cancel()
-			if err != nil {
-				log.Printf("GLM auto-reset for %s: %v", x.p.ID, err)
-			}
-			if err == nil && out.Code == "reset" {
+			waited := noteWait(ctx, "GLM reset")
+			out, ok := autoResetKey(ctx, x.p)
+			waited()
+			if ok {
 				s.Unrest(x.restKey())
 				s.Unrest(x.restID())
+				x.capped = nil // its windows started again: held no more
+				x.letPast = true
 				return x, out, true
 			}
 		}
@@ -60,7 +58,10 @@ func (s *Server) autoReset(ctx context.Context, cands []candidate, c candidate, 
 			continue
 		}
 		seen[x.restKey()] = true
-		if out, ok := autoResetOf(ctx, a.Agent, a.User); ok {
+		waited := noteWait(ctx, "Codex reset")
+		out, ok := autoResetOf(ctx, a.Agent, a.User)
+		waited()
+		if ok {
 			s.Unrest(x.restKey())
 			x.capped = nil // its windows started again: held no more
 			x.letPast = true
@@ -101,6 +102,22 @@ func autoResetOf(ctx context.Context, agent, user string) (provider.ResetOutcome
 		log.Printf("%s reset used for %s, its week used up: %s", agent, who, out.Text())
 	case out.Code != "":
 		log.Printf("%s reset for %s not used: %s", agent, who, out.Text())
+	}
+	return out, err == nil && out.Code == "reset"
+}
+
+// autoResetKey is autoResetOf for p's key, a personal GLM plan's the user
+// opted in. The timeout bounds only the look at its quota and cards: a card
+// being spent is seen through, the request gone or not (AutoUseGLMReset).
+func autoResetKey(ctx context.Context, p provider.Provider) (provider.ResetOutcome, bool) {
+	ctx, cancel := context.WithTimeout(ctx, autoResetTimeout)
+	defer cancel()
+	out, err := provider.AutoUseGLMReset(ctx, p)
+	switch {
+	case err != nil:
+		log.Printf("GLM reset for %s not used: %v", p.Name, err)
+	case out.Code == "reset":
+		log.Printf("GLM reset used for %s, its quota used up: %s", p.Name, out.Text())
 	}
 	return out, err == nil && out.Code == "reset"
 }
